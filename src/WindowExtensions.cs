@@ -3,6 +3,10 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Interop;
 using Presentation.Wpf.Serialization;
+using Windows.Win32.Foundation;
+using Windows.Win32.UI.WindowsAndMessaging;
+
+using static Windows.Win32.PInvoke;
 
 namespace Presentation.Wpf;
 
@@ -12,6 +16,11 @@ namespace Presentation.Wpf;
 /// </summary>
 public static class WindowExtensions
 {
+    private const uint WM_SETICON = 0x0080;
+    private const nuint ICON_SMALL = 0;
+    private const nuint ICON_BIG = 1;
+    private const int WS_EX_DLGMODALFRAME = 0x0001;
+
     internal static readonly JsonSerializerOptions SerializerOptions = new()
     {
         IgnoreReadOnlyProperties = true,
@@ -129,5 +138,44 @@ public static class WindowExtensions
         }
         var windowPlacement = JsonSerializer.Deserialize<WindowPlacement>(json!, SerializerOptions);
         return window.SetPlacement(windowPlacement);
+    }
+
+    /// <summary>
+    /// Removes the icon from the window caption and the space reserved for it.
+    /// </summary>
+    /// <param name="window">The instance of the <see cref="Window"/>.</param>
+    /// <remarks>
+    /// <c>WS_EX_DLGMODALFRAME</c> is the dialog frame style without an icon, so the caption starts right
+    /// at the title text; clearing the icons removes the application icon inherited from the executable.
+    /// The same technique as <c>Form.ShowIcon = false</c> in Windows Forms. Setting <see cref="Window.Icon"/>
+    /// does not help: an empty icon still reserves the slot, and WPF restores its default icons after
+    /// the source is initialized, so call this from the <see cref="Window.SourceInitialized"/> handler.
+    /// </remarks>
+    public static void RemoveIcon(this Window window)
+    {
+#if NET7_0_OR_GREATER
+        ArgumentNullException.ThrowIfNull(window);
+#else
+        _ = window ?? throw new ArgumentNullException(nameof(window));
+#endif
+
+        var handle = new WindowInteropHelper(window).Handle;
+        if (handle == IntPtr.Zero)
+        {
+            return;
+        }
+
+        var hwnd = (HWND)handle;
+        var extendedStyle = GetWindowLong(hwnd, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE);
+        _ = SetWindowLong(hwnd, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE, extendedStyle | WS_EX_DLGMODALFRAME);
+
+        _ = SendMessage(hwnd, WM_SETICON, (WPARAM)ICON_SMALL, default);
+        _ = SendMessage(hwnd, WM_SETICON, (WPARAM)ICON_BIG, default);
+
+        _ = SetWindowPos(hwnd, default, 0, 0, 0, 0,
+            SET_WINDOW_POS_FLAGS.SWP_NOMOVE
+            | SET_WINDOW_POS_FLAGS.SWP_NOSIZE
+            | SET_WINDOW_POS_FLAGS.SWP_NOZORDER
+            | SET_WINDOW_POS_FLAGS.SWP_FRAMECHANGED);
     }
 }

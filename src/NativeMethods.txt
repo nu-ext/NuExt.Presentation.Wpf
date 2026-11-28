@@ -1,2 +1,6 @@
 GetWindowPlacement
 SetWindowPlacement
+GetWindowLong
+SetWindowLong
+SetWindowPos
+SendMessage
