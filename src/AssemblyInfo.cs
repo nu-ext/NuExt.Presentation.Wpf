@@ -11,4 +11,5 @@ using System.Windows.Markup;
 )]
 
 [assembly: XmlnsPrefix("http://schemas.nuext.minimal/xaml", "nx")]
+[assembly: XmlnsDefinition("http://schemas.nuext.minimal/xaml", "Presentation.Wpf.Data")]
 [assembly: XmlnsDefinition("http://schemas.nuext.minimal/xaml", "Presentation.Wpf.Templating")]
