@@ -29,6 +29,11 @@ public static class DependencyObjectExtensions
             {
                 var child = VisualTreeHelper.GetChild(dependencyObject, i);
 
+                if (child == null)
+                {
+                    continue;
+                }
+
                 if (child is T correctlyTyped)
                 {
                     return correctlyTyped;
@@ -99,7 +104,12 @@ public static class DependencyObjectExtensions
             int childCount = dependencyObject.GetVisualChildrenCount();
             for (int i = 0; i < childCount; i++)
             {
-                DependencyObject child = VisualTreeHelper.GetChild(dependencyObject, i);
+                var child = VisualTreeHelper.GetChild(dependencyObject, i);
+
+                // The tree may expose empty slots: a templated or virtualized container can report a child
+                // count bigger than the children it actually holds, and GetChild returns null for them.
+                if (child == null)
+                    continue;
 
                 if (child is T typedChild)
                     yield return typedChild;
